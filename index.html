@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Catching My Heart</title>
+<style>
+body {
+    margin:0;
+    overflow:hidden;
+    font-family: 'Comic Sans MS', cursive;
+    background: linear-gradient(to top, #ff9aa2, #ffb7b2, #fad0c4);
+}
+canvas {
+    display:block;
+}
+#ui {
+    position:absolute;
+    top:10px;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:22px;
+    color:white;
+    font-weight:bold;
+}
+.popup {
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    background:white;
+    padding:25px;
+    border-radius:15px;
+    text-align:center;
+    width:320px;
+    display:none;
+    box-shadow:0 0 25px rgba(0,0,0,0.3);
+}
+button {
+    display:block;
+    margin:8px auto;
+    padding:8px 12px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:bold;
+}
+.correct { background:#4CAF50; color:white; }
+#startScreen {
+    position:absolute;
+    width:100%;
+    height:100%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    color:red;
+    background:linear-gradient(to top,#ff9aa2,#fad0c4);
+}
+#title {
+    font-size:60px;
+    text-align:center;
+}
+#subtitle {
+    font-size:20px;
+    color:white;
+}
+#endScreen {
+    position:absolute;
+    width:100%;
+    height:100%;
+    display:none;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    color:white;
+    text-align:center;
+}
+</style>
+</head>
+<body>
+
+<div id="startScreen">
+<div id="title">CATCHING MY HEART</div>
+<div id="subtitle">Press Enter To Start</div>
+</div>
+
+<div id="ui">Score: 0</div>
+
+<div id="quizPopup" class="popup"></div>
+
+<div id="endScreen">
+<h1>YOU WIN KAITLIN! HAPPY VALENTINES DAY &lt;3</h1>
+<h2 id="loveMsg" style="display:none;">I LOVE YOU X</h2>
+</div>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let gameStarted = false;
+let score = 0;
+let difficulty = 2;
+let items = [];
+let petals = [];
+let basketX = canvas.width/2;
+let milestoneIndex = 0;
+
+const milestones = [
+{score:5, prize:"5 KISSES"},
+{score:10, prize:"DINNER ON ME"},
+{score:20, prize:"FULL BODY MASSAGE"},
+{score:50, prize:"HOTEL WEEKEND"}
+];
+
+const quizzes = [
+{
+q:"What animal could we not believe the size of on our first date?",
+answers:["Turtle","Donkey","Rabbit","Monkeys"],
+correct:2
+},
+{
+q:"My aftershave from Marrakech is called:",
+answers:["Miggy Rizla","Green Rizla","Rizla De Marrakech","Miggykech"],
+correct:1
+},
+{
+q:"Where did we first admit we were in love?",
+answers:["Crieff Hydro","The Gleddoch","Gaucho","Your House"],
+correct:1
+},
+{
+q:"How in love with you am I?",
+answers:["Infinitely","Enough To Code Nonsense","Immeasurably","All Of The Above"],
+correct:3
+}
+];
+
+class Item {
+constructor(){
+this.x=Math.random()*canvas.width;
+this.y=-20;
+this.type=Math.random()<0.6?"heart":"sunflower";
+this.speed=difficulty+Math.random()*2;
+}
+draw(){
+ctx.font="30px serif";
+ctx.fillText(this.type==="heart"?"❤️":"🌻",this.x,this.y);
+}
+update(){ this.y+=this.speed; }
+}
+
+class Petal {
+constructor(){
+this.x=Math.random()*canvas.width;
+this.y=Math.random()*canvas.height;
+this.speed=0.5+Math.random();
+}
+draw(){
+ctx.fillStyle="rgba(255,255,255,0.4)";
+ctx.fillRect(this.x,this.y,4,8);
+}
+update(){ this.y+=this.speed; if(this.y>canvas.height)this.y=0; }
+}
+
+function drawBasket(){
+ctx.fillStyle="#8B4513";
+ctx.fillRect(basketX-40,canvas.height-60,80,30);
+ctx.font="40px serif";
+ctx.fillText("👩🏼",basketX-20,canvas.height-70);
+}
+
+function update(){
+if(!gameStarted) return;
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+petals.forEach(p=>{p.update();p.draw();});
+
+if(Math.random()<0.03) items.push(new Item());
+
+items.forEach((item,i)=>{
+item.update();
+item.draw();
+if(item.y>canvas.height-70 && item.x>basketX-40 && item.x<basketX+40){
+score+= item.type==="heart"?1:2;
+playCatch();
+items.splice(i,1);
+document.getElementById("ui").innerText="Score: "+score;
+if(milestoneIndex<milestones.length && score>=milestones[milestoneIndex].score){
+triggerQuiz();
+}
+}
+if(item.y>canvas.height) items.splice(i,1);
+});
+
+drawBasket();
+difficulty+=0.0005;
+requestAnimationFrame(update);
+}
+
+function triggerQuiz(){
+gameStarted=false;
+let quiz=quizzes[milestoneIndex];
+let popup=document.getElementById("quizPopup");
+popup.innerHTML="<h3>"+quiz.q+"</h3>";
+quiz.answers.forEach((ans,i)=>{
+let btn=document.createElement("button");
+btn.innerText=ans;
+btn.onclick=()=>{
+if(i===quiz.correct) btn.classList.add("correct");
+setTimeout(()=>showPrize(),800);
+};
+popup.appendChild(btn);
+});
+popup.style.display="block";
+}
+
+function showPrize(){
+let popup=document.getElementById("quizPopup");
+popup.innerHTML="<h2>WELL DONE</h2>";
+setTimeout(()=>{
+popup.innerHTML="<h2>YOU WIN.......</h2>";
+setTimeout(()=>{
+popup.innerHTML="<h2>"+milestones[milestoneIndex].prize+"</h2>";
+setTimeout(()=>{
+popup.style.display="none";
+milestoneIndex++;
+gameStarted=true;
+if(score>=50) endGame();
+},2000);
+},1200);
+},1200);
+}
+
+function endGame(){
+document.getElementById("endScreen").style.display="flex";
+setTimeout(()=>document.getElementById("loveMsg").style.display="block",2500);
+}
+
+function playCatch(){
+const ctxAudio=new(window.AudioContext||window.webkitAudioContext)();
+const osc=ctxAudio.createOscillator();
+osc.type="sine";
+osc.frequency.setValueAtTime(600,ctxAudio.currentTime);
+osc.connect(ctxAudio.destination);
+osc.start();
+osc.stop(ctxAudio.currentTime+0.1);
+}
+
+window.addEventListener("keydown",e=>{
+if(!gameStarted && e.key==="Enter"){
+document.getElementById("startScreen").style.display="none";
+gameStarted=true;
+update();
+}
+if(e.key==="ArrowLeft") basketX-=25;
+if(e.key==="ArrowRight") basketX+=25;
+});
+
+for(let i=0;i<40;i++) petals.push(new Petal());
+</script>
+</body>
+</html>
